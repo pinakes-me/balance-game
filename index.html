@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>내향인 밸런스 게임</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <style>
+        :root {
+            /* 세피아 감성 컬러 팔레트 */
+            --color-bg: #F9F4EE;          /* 전체 배경 (세피아 연한 톤) */
+            --color-card: #FFFFFF;        /* 카드 배경 */
+            --color-sepia-dark: #5D5245;  /* 진한 세피아 (텍스트용) */
+            --color-sepia-mid: #8C7E6D;   /* 중간 세피아 (보조 텍스트) */
+            --color-point: #6B7E51;       /* 포인트 컬러 (올리브 그린) */
+            --color-point-light: #EAF0E3; /* 포인트 연한 배경 */
+            --font-serif: 'Nanum Myeongjo', serif;
+            --font-sans: 'Pretendard', -apple-system, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            background-color: var(--color-bg); 
+            color: var(--color-sepia-dark);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .wrap { 
+            max-width: 480px; 
+            margin: 0 auto; 
+            padding: 2.5rem 1.2rem 4rem; 
+            font-family: var(--font-sans); 
+        }
+
+        .header { text-align: center; margin-bottom: 2rem; }
+        .header h1 { 
+            font-family: var(--font-serif);
+            font-size: 24px; 
+            font-weight: 700; 
+            color: var(--color-sepia-dark); 
+            margin-bottom: 8px; 
+            letter-spacing: -0.02em;
+        }
+        .header p { font-size: 14px; color: var(--color-sepia-mid); }
+
+        .progress-bar { 
+            height: 4px; 
+            background: #E8E0D5; 
+            border-radius: 10px; 
+            margin-bottom: 2.5rem; 
+            overflow: hidden;
+        }
+        .progress-fill { 
+            height: 100%; 
+            background: var(--color-point); 
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); 
+        }
+
+        .round-block { margin-bottom: 2.5rem; }
+        .round-label { 
+            font-size: 12px; 
+            font-weight: 600;
+            color: var(--color-point); 
+            letter-spacing: 0.1em; 
+            margin-bottom: 8px; 
+            text-transform: uppercase;
+        }
+        .round-question { 
+            font-family: var(--font-serif);
+            font-size: 17px; 
+            font-weight: 700; 
+            color: var(--color-sepia-dark); 
+            line-height: 1.5; 
+            margin-bottom: 18px; 
+            word-break: keep-all;
+        }
+
+        .choice-btn {
+            width: 100%; text-align: left; padding: 16px 18px;
+            background: var(--color-card);
+            border: 1px solid #E2D9CE;
+            border-radius: 16px;
+            margin-bottom: 10px; cursor: pointer;
+            display: flex; align-items: flex-start; gap: 12px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(93, 82, 69, 0.04);
+        }
+        .choice-btn:hover { 
+            border-color: var(--color-point); 
+            background: #FCFAF7;
+            transform: translateY(-1px);
+        }
+        .choice-btn.selected { 
+            border: 2px solid var(--color-point); 
+            background: var(--color-point-light); 
+            box-shadow: 0 4px 12px rgba(107, 126, 81, 0.15);
+        }
+        .choice-btn.selected .cdot { background: var(--color-point); color: #fff; border-color: var(--color-point); }
+        .choice-btn.selected .clabel { color: #3E4B2D; font-weight: 600; }
+
+        .cdot {
+            width: 22px; height: 22px; min-width: 22px; border-radius: 50%;
+            background: #F3EDE4;
+            border: 1px solid #E2D9CE;
+            font-size: 12px; font-weight: 600;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--color-sepia-mid);
+        }
+        .clabel { font-size: 14.5px; color: var(--color-sepia-dark); line-height: 1.5; }
+        .ctype { font-size: 11px; color: var(--color-sepia-mid); margin-top: 4px; font-weight: 500; }
+
+        .book-reveal {
+            margin-top: 16px; border-radius: 16px;
+            border: 1px dashed var(--color-point);
+            background: #fff;
+            overflow: hidden; display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .book-reveal.show { display: flex; }
+
+        .cover-placeholder {
+            width: 85px; min-width: 85px; height: 120px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+        }
+        .book-info { padding: 16px; flex: 1; }
+        .book-badge { display: inline-block; font-size: 10px; padding: 3px 10px; border-radius: 20px; font-weight: 600; margin-bottom: 8px; }
+        .book-title-sm { font-family: var(--font-serif); font-size: 15px; font-weight: 700; color: var(--color-sepia-dark); margin-bottom: 4px; }
+        .book-author-sm { font-size: 12px; color: var(--color-sepia-mid); margin-bottom: 8px; }
+        .book-reason-sm { font-size: 13px; color: var(--color-sepia-dark); line-height: 1.6; opacity: 0.9; }
+
+        .divider { border: none; border-top: 1px solid #E8E0D5; margin: 1rem 0 2.5rem; }
+
+        .submit-btn {
+            width: 100%; height: 54px; border-radius: 16px;
+            background: var(--color-point); border: none; color: #fff;
+            font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 1rem;
+            box-shadow: 0 4px 15px rgba(107, 126, 81, 0.3);
+            transition: transform 0.2s;
+        }
+        .submit-btn:hover { background: #586942; transform: scale(1.01); }
+        .submit-btn:disabled {
+            background: #D8D0C5;
+            color: #FAF8F5; cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .result-wrap { display: none; text-align: center; }
+        .result-heading { font-family: var(--font-serif); font-size: 20px; font-weight: 700; color: var(--color-sepia-dark); margin-bottom: 10px; }
+        .result-sub { font-size: 14px; color: var(--color-sepia-mid); margin-bottom: 2rem; }
+
+        .books-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 2.5rem; }
+        .grid-book-card {
+            background: #fff;
+            border: 1px solid #E2D9CE;
+            border-radius: 16px;
+            overflow: hidden;
+            text-align: left;
+            box-shadow: 0 4px 10px rgba(93, 82, 69, 0.06);
+        }
+        .grid-cover {
+            width: 100%; aspect-ratio: 3/4.2;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 40px;
+        }
+        .grid-book-info { padding: 14px; }
+        .grid-book-badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; margin-bottom: 6px; }
+        .grid-book-title { font-family: var(--font-serif); font-size: 14px; font-weight: 700; color: var(--color-sepia-dark); line-height: 1.4; margin-bottom: 4px; }
+        .grid-book-author { font-size: 11px; color: var(--color-sepia-mid); }
+
+        .retry-btn {
+            width: auto; padding: 12px 30px;
+            border-radius: 30px; background: transparent;
+            border: 1px solid var(--color-sepia-mid);
+            font-size: 14px; color: var(--color-sepia-mid); cursor: pointer;
+            transition: all 0.2s;
+        }
+        .retry-btn:hover { background: var(--color-sepia-dark); color: #fff; }
+    </style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="header">
+    <h1>당신의 '내향 결'을 닮은 책</h1>
+    <p>네 가지 질문으로 책을 찾아보세요</p>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div id="gameArea"></div>
+  <div class="result-wrap" id="resultWrap"></div>
+</div>
+
+<script>
+// 기존 로직 유지 (rounds, bookMap, renderGame 등 데이터는 동일)
+const rounds = [
+  {
+    id: 'r1',
+    label: 'ROUND 1 · 사회생활',
+    question: '내일은 피할 수 없는 부서 회식이 있는 날! 당신의 마음속 외침은?',
+    choices: [
+      { id: 'A', label: '"이왕 가는 거, 기 안 죽고 당당하게 살아남고 싶어!"', typeKey: 'strategic' },
+      { id: 'B', label: '"최대한 에너지를 아끼며 조용히 스며들다 오고 싶어."', typeKey: 'protective' }
+    ]
+  },
+  {
+    id: 'r2',
+    label: 'ROUND 2 · 관계',
+    question: '누군가 답변하기 곤란한 질문을 할 때, 나의 속마음은?',
+    choices: [
+      { id: 'A', label: '"우아하고 단호하게 한마디 해주고 싶어."', typeKey: 'expressive' },
+      { id: 'B', label: '"타인과 적정한 거리를 두는 법을 알고 싶어."', typeKey: 'distancing' }
+    ]
+  },
+  {
+    id: 'r3',
+    label: 'ROUND 3 · 휴식',
+    question: '꿀 같은 주말, 나를 가장 행복하게 만드는 충전의 모습은?',
+    choices: [
+      { id: 'A', label: '"침대에서 귤 까먹으며 재미있는 만화를 보고 싶어!"', typeKey: 'light' },
+      { id: 'B', label: '"여행하는 기분으로 카페에서 여유롭게 에세이를 읽고 싶어."', typeKey: 'deep' }
+    ]
+  },
+  {
+    id: 'r4',
+    label: 'FINAL ROUND · 존재',
+    question: '"내 성격, 정말 이대로 괜찮은 걸까?"라는 불안이 엄습할 때 듣고 싶은 말은?',
+    choices: [
+      { id: 'A', label: '"내성적인 성격도 세상을 바꾸는 강력한 힘이 될 수 있어."', typeKey: 'confident' },
+      { id: 'B', label: '"혼자가 편한 건 지극히 자연스러운 거야."', typeKey: 'accepting' }
+    ]
+  }
+];
+
+const bookMap = {
+  strategic:  { badge: '전략형', badgeBg: '#EAF3DE', badgeColor: '#27500A', cover: '#C0DD97', img: 'https://image.aladin.co.kr/product/29246/47/cover500/896051876x_1.jpg', title: '이제 나가서 사람 좀 만나보려고요', author: '제시카 팬', reason: '내향인의 생생한 외향인 체험기를 통해 내 안의 외향성을 깨우는 방법을 알려줍니다.' },
+  protective: { badge: '자기보호형', badgeBg: '#E6F1FB', badgeColor: '#0C447C', cover: '#B5D4F4', img: 'https://image.aladin.co.kr/product/30558/29/cover500/k822830406_2.jpg', title: '내향인을 위한 심리학 수업', author: '최재훈', reason: '무리하게 외향인을 연기하지 않고도 나를 지키며 사회생활하는 심리 처방을 담았습니다.' },
+  expressive: { badge: '표현형', badgeBg: '#FAECE7', badgeColor: '#993C1D', cover: '#F5C4B3', img: 'https://image.aladin.co.kr/product/31463/61/cover500/k272832422_1.jpg', title: '무례한 사람에게 웃으며 대처하는 법', author: '정문정', reason: '내향인이 상처받지 않고 자기 의사를 표현하는 실전 근육을 키워줍니다.' },
+  distancing: { badge: '거리두기형', badgeBg: '#EEEDFE', badgeColor: '#3C3489', cover: '#CECBF6', img: 'https://image.aladin.co.kr/product/32699/51/cover500/k482936665_1.jpg', title: '적당한 거리를 두고 싶어', author: '멀리사 어번', reason: '관계에 지친 내향인에게 거리두기의 구체적인 기술을 선사합니다.' },
+  light:      { badge: '가벼운휴식형', badgeBg: '#FAEEDA', badgeColor: '#633806', cover: '#FAC775', img: 'https://image.aladin.co.kr/product/26249/45/cover500/k572738481_1.jpg', title: '소란스러운 세상 속 혼자를 위한 책', author: '데비 텅', reason: '만화를 통해 내향인의 소소한 행복과 고충을 100% 공감하게 해줍니다.' },
+  deep:       { badge: '깊은충전형', badgeBg: '#EAF3DE', badgeColor: '#27500A', cover: '#97C459', img: 'https://image.aladin.co.kr/product/38078/94/cover500/k062034987_1.jpg', title: '내향인의 도쿄', author: '김신회', reason: '조용하고 아늑한 여행을 선호하는 내향인의 취향을 감성적인 문장으로 담아냅니다.' },
+  confident:  { badge: '긍정확신형', badgeBg: '#FCEBEB', badgeColor: '#791F1F', cover: '#F09595', img: 'https://image.aladin.co.kr/product/26898/60/cover500/8925588978_1.jpg', title: '콰이어트', author: '수전 케인', reason: '내향성이 결함이 아닌 위대한 재능임을 과학적인 근거로 증명해줍니다.' },
+  accepting:  { badge: '자기수용형', badgeBg: '#E1F5EE', badgeColor: '#085041', cover: '#5DCAA5', img: 'https://image.aladin.co.kr/product/36236/22/cover500/k612038607_1.jpg', title: '혼자 있고 싶은데 외로운 건 싫어', author: '피터 홀린스', reason: '모순적인 내면을 가진 내향인들의 심리를 따뜻하게 긍정해줍니다.' }
+};
+
+const answers = {};
+
+function renderGame() {
+  const area = document.getElementById('gameArea');
+  area.innerHTML = '';
+
+  rounds.forEach((round, idx) => {
+    const block = document.createElement('div');
+    block.className = 'round-block';
+
+    const labelEl = document.createElement('div');
+    labelEl.className = 'round-label';
+    labelEl.textContent = round.label;
+    block.appendChild(labelEl);
+
+    const qEl = document.createElement('div');
+    qEl.className = 'round-question';
+    qEl.textContent = round.question;
+    block.appendChild(qEl);
+
+    round.choices.forEach(choice => {
+      const btn = document.createElement('button');
+      const sel = answers[round.id] === choice.typeKey;
+      btn.className = 'choice-btn' + (sel ? ' selected' : '');
+      // 유형 텍스트(choice.type)를 제거한 레이아웃
+      btn.innerHTML = `<div class="cdot">${choice.id}</div><div class="clabel">${choice.label}</div>`;
+      btn.addEventListener('click', () => {
+        answers[round.id] = choice.typeKey;
+        renderGame();
+        updateProgress();
+      });
+      block.appendChild(btn);
+    });
+
+    const chosen = answers[round.id];
+    const reveal = document.createElement('div');
+    reveal.className = 'book-reveal' + (chosen ? ' show' : '');
+    if (chosen) {
+      const b = bookMap[chosen];
+      reveal.innerHTML = `
+        <div class="cover-placeholder" style="background:${b.cover};">
+          <img src="${b.img}" alt="${b.title}" style="width:100%; height:100%; object-fit:cover;">
+        </div>
+        <div class="book-info">
+          <span class="book-badge" style="background:${b.badgeBg};color:${b.badgeColor};">${b.badge}</span>
+          <div class="book-title-sm">${b.title}</div>
+          <div class="book-author-sm">${b.author}</div>
+          <div class="book-reason-sm">${b.reason}</div>
+        </div>`;
+    }
+    block.appendChild(reveal);
+
+    if (idx < rounds.length - 1) {
+      const hr = document.createElement('hr');
+      hr.className = 'divider';
+      block.appendChild(hr);
+    }
+
+    area.appendChild(block);
+  });
+
+  const answered = Object.keys(answers).length;
+  const btn = document.createElement('button');
+  btn.className = 'submit-btn';
+  btn.textContent = answered === rounds.length ? '나만의 책장 확인하기 →' : `${answered} / ${rounds.length} 선택 완료`;
+  btn.disabled = answered < rounds.length;
+  btn.addEventListener('click', showResult);
+  area.appendChild(btn);
+}
+
+function updateProgress() {
+  const pct = (Object.keys(answers).length / rounds.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function showResult() {
+  document.getElementById('gameArea').style.display = 'none';
+  document.getElementById('progressFill').style.width = '100%';
+
+  const rWrap = document.getElementById('resultWrap');
+  rWrap.style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const cards = rounds.map(r => {
+    const b = bookMap[answers[r.id]];
+    return `
+    <div class="grid-book-card">
+      <div class="grid-cover" style="background:${b.cover};">
+        <img src="${b.img}" alt="${b.title}" style="width:100%; height:100%; object-fit:cover;">
+      </div>
+        <div class="grid-book-info">
+          <span class="grid-book-badge" style="background:${b.badgeBg};color:${b.badgeColor};">${b.badge}</span>
+          <div class="grid-book-title">${b.title}</div>
+          <div class="grid-book-author">${b.author}</div>
+        </div>
+      </div>`;
+  }).join('');
+
+  rWrap.innerHTML = `
+    <div class="result-heading">당신을 위한 네 권의 기록</div>
+    <div class="result-sub">선택된 책으로 당신만의 책장을 채워보세요.</div>
+    <div class="books-grid">${cards}</div>
+    <button class="retry-btn" onclick="resetGame()">다시 테스트하기</button>
+  `;
+}
+
+function resetGame() {
+  Object.keys(answers).forEach(k => delete answers[k]);
+  document.getElementById('gameArea').style.display = 'block';
+  document.getElementById('resultWrap').style.display = 'none';
+  updateProgress();
+  renderGame();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+renderGame();
+</script>
+</body>
+</html>
